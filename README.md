@@ -6,9 +6,19 @@ The protocol primarily consists of three parts:
 
 - a header and optional sequences that contain information about message interpretation
 - a format for serializing the payload that allows for semi-structured data definition
-- a crc for message validation or signature
+- an optional CRC for detecting accidental corruption of the message
 
 ## Message Format
+
+### Byte and Bit Order
+
+All multi-byte numeric fields are encoded in **big-endian** (network byte order). This applies to the payload length, parameter keys, array descriptors, value lengths, map entry counts, integer and floating-point values, and the CRC.  
+Signed integers use two's complement; `float` and `double` use IEEE 754 binary32 and binary64.  
+When the message ID or the message schema is interpreted as a number, it is a big-endian unsigned integer.
+
+Bits are numbered starting from the most significant: bit 0 is the most significant bit of the first byte.
+
+### Message Layout
 
 <table>
   <thead>
@@ -45,6 +55,13 @@ The protocol primarily consists of three parts:
       <td colspan="4">message type</td>
       <td colspan="4">ID length</td>
       <td colspan="4">Schema length</td>
+    </tr>
+    <tr>
+      <th rowspan="2">Payload length</th>
+      <td colspan="16">0-2 bytes</td>
+    </tr>
+    <tr>
+      <td colspan="16">2-4 bytes</td>
     </tr>
     <tr>
       <th rowspan="4">Message ID</th>
@@ -149,6 +166,20 @@ The possible values range from 0 to 8.
 The bits 12-15 of the header (the last 4 bits of the second byte) indicate the length in bytes of the message schema.
 The possible values range from 0 to 8.
 
+### Payload Length
+
+The payload length is an unsigned 32-bit integer (4 bytes) that immediately follows the header and is always present.  
+It indicates the length in bytes of the payload only, excluding the header, the payload length field itself, the message ID, the message schema and the CRC. A message without payload has a payload length of `0`.
+
+The total size in bytes of a message is therefore:
+
+```text
+2 (header) + 4 (payload length) + ID length + schema length + payload length + (4 if the CRC flag is set, otherwise 0)
+```
+
+On stream transports such as TCP, the receiver reads the first 6 bytes, calculates the total size and then reads the remaining bytes; the next message starts immediately after.  
+On datagram transports such as UDP, each datagram contains exactly one message, and a datagram whose size differs from the calculated total size must be discarded.
+
 ### Message ID
 
 The message ID is a sequence of bytes that serves to identify the uniqueness of the message and possibly to identify a response message to the related request message. The sequence of bytes can be interpreted as a numerical value or as a string.  
@@ -181,9 +212,11 @@ The first 4 bits of the key indicate the type of the value:
 - `0b1011`: medium text (length specified by 2 byte)
 - `0b1101`: long text (length specified by 4 byte)
 - `0b1110`: array (type and length specified by 2 byte with same logic of Param ID)
-- `0b1111`: map (length specified by 2 byte)
+- `0b1111`: map (number of entries specified by 2 byte)
 
 The following 12 bits of the key indicate the parameter ID, which can be an integer from 0 to 4095.
+
+The parameters follow one another without padding until the number of bytes indicated by the payload length is reached. A parameter that extends beyond the end of the payload makes the message invalid.
 
 The value of the parameter is specified based on the type indicated in the key.
 
@@ -258,19 +291,54 @@ The first 2 bytes indicate the type of the elements and the length of the array.
 The format of the first 2 bytes is similar to that of the key of the payload parameters:
 
 - The first 4 bits indicate the type of the elements in the array
-- The following 12 bits indicate the number of elements in the array (from 0 to 4095)
+- The following 12 bits indicate the number of elements in the array (from 0 to 4095), not their size in bytes
+
+The elements follow one another without padding. Each element is encoded exactly like a parameter value of the same type, but without the 2-byte key:
+
+- `bool`, integer and floating-point elements occupy the fixed size of their type
+- binary and text elements each start with their own length (1, 2 or 4 bytes, depending on the type)
+- `array` elements each start with their own 2-byte type and length descriptor
+- `map` elements each start with their own 2-byte number of entries
+
+For example, the value of an array containing the two `short text` elements `"a"` and `"bc"` is:
+
+```text
+A0 02      short text elements, 2 elements
+01 61      "a"
+02 62 63   "bc"
+```
 
 #### map
 
 The type `map` is formed by a variable number of bytes.  
-The first 2 bytes indicate the length of the map (from 0 to 65_535).  
-The subsequent bytes are a sequence of parameters, equivalent in number to the length indicated in the first 2 bytes, which represents the key-value pairs of the map.  
+The first 2 bytes indicate the number of entries in the map (from 0 to 65_535), not its size in bytes.  
+The subsequent bytes are a sequence of exactly that number of parameters, each consisting of a 2-byte key and a value, which represent the key-value pairs of the map.  
 The parameter sequence of the map is structurally equivalent to the main payload; it may therefore contain sub-structures of type `array` and `map`.
+
+For example, the value of a map with a single `int8` entry with parameter ID `1` and value `5` is:
+
+```text
+00 01      1 entry
+10 01 05   int8, parameter ID 1, value 5
+```
 
 ### CRC
 
 The CRC is a sequence of 4 bytes (CRC-32) placed at the end of the message.
 The presence of the CRC is optional and is indicated in the corresponding bit of the header.
+
+The algorithm is CRC-32/ISO-HDLC, the same used by Ethernet, gzip and PNG:
+
+- polynomial: `0x04C11DB7`
+- initial value: `0xFFFFFFFF`
+- input and output reflected: yes
+- final XOR: `0xFFFFFFFF`
+- check value for the ASCII string `123456789`: `0xCBF43926`
+
+The CRC is calculated over all the bytes of the message that precede it, from the first byte of the header to the last byte of the payload, and is transmitted in big-endian.  
+If the CRC does not match, the receiver must discard the message.
+
+The CRC only detects accidental corruption: it is not a signature and does not protect against intentional tampering. Where authenticity or integrity against an attacker is required, a secure transport such as TLS or DTLS must be used.
 
 ## Message Schema Description
 
@@ -322,6 +390,7 @@ Example:
       - 0b1111: SERVER ERROR
   - 4 bit ID length (valori validi nel range da 0-8)
   - 4 bit schema length (valori validi nel range da 0-8)
+- 4 byte payload length (payload only, big-endian)
 - (0-8) byte ID
 - (0-8) byte schema
 - N byte payload
@@ -341,5 +410,6 @@ Example:
       - 0b1011: medium text (length specified by 2 byte)
       - 0b1101: long text (length specified by 4 byte)
       - 0b1110: array (type and length specified by 2 byte with same logic of Param ID)
-      - 0b1111:map (length specified by 2 byte)
+      - 0b1111: map (number of entries specified by 2 byte)
     - 12 bit ID: values from 0 to 4095
+- (0 or 4) byte CRC-32/ISO-HDLC, calculated over all the preceding bytes
