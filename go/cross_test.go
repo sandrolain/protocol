@@ -7,8 +7,10 @@ import (
 	"errors"
 	"hash/crc32"
 	"math/rand"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -16,16 +18,26 @@ import (
 // TestCross compares this implementation with the C one: both must accept the
 // same messages with the same content, encode them to the same bytes, and
 // refuse the others for the same reason.
+//
+// The C compiler is taken from the CC environment variable, which can include
+// options, or is cc. If it is missing the test is skipped, except in CI.
 func TestCross(t *testing.T) {
-	cc, err := exec.LookPath("cc")
-	if err != nil {
-		t.Skip("no C compiler available")
+	cc := strings.Fields(os.Getenv("CC"))
+	if len(cc) == 0 {
+		cc = []string{"cc"}
+	}
+	if _, err := exec.LookPath(cc[0]); err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatalf("no C compiler available: %v", err)
+		}
+		t.Skipf("no C compiler available: %v", err)
 	}
 	tool := filepath.Join(t.TempDir(), "slime_tool")
 	// The Go library has no payload limit, so the C one is raised to the maximum.
-	out, err := exec.Command(cc, "-std=c99", "-O1", "-g", "-DSLIME_MAX_PAYLOAD=0xFFFFFFFF",
+	args := append(cc[1:], "-std=c99", "-O1", "-g", "-DSLIME_MAX_PAYLOAD=0xFFFFFFFF",
 		"-fsanitize=address,undefined", "-fno-sanitize-recover=all",
-		"../c/slime.c", "../c/test/slime_tool.c", "-o", tool).CombinedOutput()
+		"../c/slime.c", "../c/test/slime_tool.c", "-o", tool)
+	out, err := exec.Command(cc[0], args...).CombinedOutput()
 	if err != nil {
 		t.Fatalf("compiling the C library: %v\n%s", err, out)
 	}
@@ -93,11 +105,51 @@ func TestCross(t *testing.T) {
 				}
 			}
 		}
-		if lines[i] != want {
-			t.Fatalf("message %x\n C: %s\nGo: %s", data, lines[i], want)
+		got := lines[i]
+		if runtime.GOARCH == "386" && err == nil && hasSignalingNaN(m.Params) {
+			// The x87 registers used by the 32-bit x86 ABI to return floating
+			// point values turn signaling NaNs into quiet ones, so the message
+			// encoded again by C differs. Compare only the decoded content.
+			got, want = withoutEncoding(got), withoutEncoding(want)
+		}
+		if got != want {
+			t.Fatalf("message %x\n C: %s\nGo: %s", data, got, want)
 		}
 	}
 	t.Logf("%d messages: %v; check results: %v", len(messages), results, checks)
+}
+
+// withoutEncoding removes the encoded message from a result of slime_tool.
+func withoutEncoding(result string) string {
+	fields := strings.Fields(result)
+	if len(fields) != 4 {
+		return result
+	}
+	return fields[0] + " " + fields[2] + " " + fields[3]
+}
+
+func hasSignalingNaN(params []Param) bool {
+	for _, p := range params {
+		if p.Value.hasSignalingNaN() {
+			return true
+		}
+	}
+	return false
+}
+
+func (v Value) hasSignalingNaN() bool {
+	switch v.typ {
+	case TypeFloat:
+		return v.bits&0x7FC00000 == 0x7F800000 && v.bits&0x3FFFFF != 0
+	case TypeDouble:
+		return v.bits&0x7FF8000000000000 == 0x7FF0000000000000 && v.bits&0x7FFFFFFFFFFFF != 0
+	}
+	for _, e := range v.elems {
+		if e.hasSignalingNaN() {
+			return true
+		}
+	}
+	return hasSignalingNaN(v.params)
 }
 
 func randomMessage(r *rand.Rand) *Message {
