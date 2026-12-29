@@ -115,7 +115,7 @@ Bits are numbered starting from the most significant: bit 0 is the most signific
 #### Version
 
 The bits 0-2 of the header (the first 3 bits of the first byte) indicate the version of the protocol.  
-The possible values range from 0 to 7.
+The possible values range from 0 to 7. The version described in this document is `1`.
 
 A message with an unsupported version is invalid. Since its layout is unknown, the receiver must discard it without responding and, on stream transports, close the connection.
 
@@ -246,6 +246,8 @@ The `bool` type admits two values:
 - `0x00`: false
 - `0x01`: true
 
+Any other value makes the message invalid.
+
 #### int8
 
 The `int8` type requires 1 byte and allows for a signed integer value ranging from -128 to 127.
@@ -302,6 +304,8 @@ Structurally equivalent to `medium binary`, the value should be interpreted as a
 The `long text` type is formed by a variable number of bytes.
 The first 4 bytes indicate the length in bytes of the value (from 0 to 4_294_967_295), followed by the byte sequence.
 Structurally equivalent to `long binary`, the value should be interpreted as a UTF-8 string.
+
+For all the `text` types, a value that is not valid UTF-8 makes the message invalid.
 
 #### null
 
@@ -430,6 +434,15 @@ The receiver must instead discard the message without responding when:
 
 SLiMe does not provide delivery guarantees. On UDP, messages can be lost, duplicated or received out of order: timeouts, retransmissions, duplicate detection and ordering are the responsibility of the application.
 
+## Implementations
+
+- [go](go): Go library
+- [c](c): C99 library without dynamic allocation, for microcontrollers
+
+Both encode and decode messages, including the CRC, and provide an optional check of the rules on message ID, schema and payload described in [Message Exchange](#message-exchange). Transport, subscriptions and matching responses to requests are the responsibility of the application.
+
+The file [testdata/vectors.json](testdata/vectors.json) contains valid and invalid messages, and cases for the exchange rules, that can be used to verify any implementation.
+
 ## Message Schema Description
 
 The schema description defines the parameters associated with a message schema identifier, and is useful for validating and identifying them.
@@ -442,7 +455,18 @@ A `null` value is compatible with any type declared in the schema, and satisfies
 
 ### Schema Definition
 
-A definition is a JSON object with a `$slime` property, which contains:
+A definition is a JSON object with two properties:
+
+| Property | Required | Description |
+| --- | --- | --- |
+| `$schema` | no | path or URL of the JSON Schema that validates the definition |
+| `$slime` | yes | content of the definition |
+
+The JSON Schema is available in [slime.schema.json](slime.schema.json). Referencing it in `$schema` allows editors to validate the definition while it is being written; the path is relative to the definition file. The JSON Schema does not verify that parameter IDs and names are unique within a list: this check is the responsibility of the tools that process the definition.
+
+Properties other than those described here are not allowed.
+
+The `$slime` object contains:
 
 | Property | Required | Description |
 | --- | --- | --- |
@@ -483,6 +507,7 @@ For `binary` and `text`, the sender should use the shortest variant that can con
 
 ```json
 {
+  "$schema": "./slime.schema.json",
   "$slime": {
     "id": "0x0001",
     "name": "SensorReading",

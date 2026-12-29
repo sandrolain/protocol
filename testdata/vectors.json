@@ -1,0 +1,1020 @@
+{
+  "version": 1,
+  "valid": [
+    {
+      "name": "minimal generic",
+      "hex": "200000000000",
+      "message": {
+        "type": "GENERIC",
+        "crc": false,
+        "id": "",
+        "schema": "",
+        "params": []
+      }
+    },
+    {
+      "name": "get",
+      "hex": "211200000000010001",
+      "message": {
+        "type": "GET",
+        "crc": false,
+        "id": "01",
+        "schema": "0001",
+        "params": []
+      }
+    },
+    {
+      "name": "get with crc",
+      "hex": "3112000000000100019718acc8",
+      "message": {
+        "type": "GET",
+        "crc": true,
+        "id": "01",
+        "schema": "0001",
+        "params": []
+      }
+    },
+    {
+      "name": "accepted",
+      "hex": "291200000000010001",
+      "message": {
+        "type": "ACCEPTED",
+        "crc": false,
+        "id": "01",
+        "schema": "0001",
+        "params": []
+      }
+    },
+    {
+      "name": "maximum id and schema length",
+      "hex": "338800000000010203040506070811121314151617180dada202",
+      "message": {
+        "type": "PUT",
+        "crc": true,
+        "id": "0102030405060708",
+        "schema": "1112131415161718",
+        "params": []
+      }
+    },
+    {
+      "name": "bool",
+      "hex": "27010000000601000100000201",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "bool",
+            "value": false
+          },
+          {
+            "id": 2,
+            "type": "bool",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "int8 range",
+      "hex": "2701000000090110018010027f1003ff",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "int8",
+            "value": "-128"
+          },
+          {
+            "id": 2,
+            "type": "int8",
+            "value": "127"
+          },
+          {
+            "id": 3,
+            "type": "int8",
+            "value": "-1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "int16 range",
+      "hex": "27010000000c012001800020027fff20030102",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "int16",
+            "value": "-32768"
+          },
+          {
+            "id": 2,
+            "type": "int16",
+            "value": "32767"
+          },
+          {
+            "id": 3,
+            "type": "int16",
+            "value": "258"
+          }
+        ]
+      }
+    },
+    {
+      "name": "int32 range",
+      "hex": "27010000000c0130018000000030027fffffff",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "int32",
+            "value": "-2147483648"
+          },
+          {
+            "id": 2,
+            "type": "int32",
+            "value": "2147483647"
+          }
+        ]
+      }
+    },
+    {
+      "name": "int64 range",
+      "hex": "270100000014014001800000000000000040027fffffffffffffff",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "int64",
+            "value": "-9223372036854775808"
+          },
+          {
+            "id": 2,
+            "type": "int64",
+            "value": "9223372036854775807"
+          }
+        ]
+      }
+    },
+    {
+      "name": "float and double",
+      "hex": "2701000000200150013fc000005002ff8000006003c00400000000000060047ff0000000000000",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "float",
+            "value": "1.5"
+          },
+          {
+            "id": 2,
+            "type": "float",
+            "value": "-Inf"
+          },
+          {
+            "id": 3,
+            "type": "double",
+            "value": "-2.5"
+          },
+          {
+            "id": 4,
+            "type": "double",
+            "value": "+Inf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binary variants",
+      "hex": "2701000000140170010070020200ff80030001aa900400000001bb",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "short_binary",
+            "value": ""
+          },
+          {
+            "id": 2,
+            "type": "short_binary",
+            "value": "00ff"
+          },
+          {
+            "id": 3,
+            "type": "medium_binary",
+            "value": "aa"
+          },
+          {
+            "id": 4,
+            "type": "long_binary",
+            "value": "bb"
+          }
+        ]
+      }
+    },
+    {
+      "name": "text variants",
+      "hex": "27010000001601a00100a00203e282acb003000161d004000000026263",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "short_text",
+            "value": ""
+          },
+          {
+            "id": 2,
+            "type": "short_text",
+            "value": "€"
+          },
+          {
+            "id": 3,
+            "type": "medium_text",
+            "value": "a"
+          },
+          {
+            "id": 4,
+            "type": "long_text",
+            "value": "bc"
+          }
+        ]
+      }
+    },
+    {
+      "name": "null and parameter id limits",
+      "hex": "27010000000401c000cfff",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 0,
+            "type": "null",
+            "value": null
+          },
+          {
+            "id": 4095,
+            "type": "null",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "array of short text",
+      "hex": "27010000000901e001a0020161026263",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "array",
+            "value": {
+              "elem": "short_text",
+              "values": [
+                "a",
+                "bc"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty array",
+      "hex": "27010000000401e0013000",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "array",
+            "value": {
+              "elem": "int32",
+              "values": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "array of null",
+      "hex": "27010000000401e001c003",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "array",
+            "value": {
+              "elem": "null",
+              "values": [
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "array of arrays",
+      "hex": "27010000000c01e001e0021002010220010003",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "array",
+            "value": {
+              "elem": "array",
+              "values": [
+                {
+                  "elem": "int8",
+                  "values": [
+                    "1",
+                    "2"
+                  ]
+                },
+                {
+                  "elem": "int16",
+                  "values": [
+                    "3"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "array of maps with repeated ids",
+      "hex": "27010000000e01e001f00200011001010001100102",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "array",
+            "value": {
+              "elem": "map",
+              "values": [
+                [
+                  {
+                    "id": 1,
+                    "type": "int8",
+                    "value": "1"
+                  }
+                ],
+                [
+                  {
+                    "id": 1,
+                    "type": "int8",
+                    "value": "2"
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "map",
+      "hex": "27010000000701f0010001100105",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "map",
+            "value": [
+              {
+                "id": 1,
+                "type": "int8",
+                "value": "5"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty map",
+      "hex": "27010000000401f0010000",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "map",
+            "value": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "four nesting levels",
+      "hex": "27010000001301f0010001f0010001f0010001f0010001100107",
+      "message": {
+        "type": "EVENT",
+        "crc": false,
+        "id": "",
+        "schema": "01",
+        "params": [
+          {
+            "id": 1,
+            "type": "map",
+            "value": [
+              {
+                "id": 1,
+                "type": "map",
+                "value": [
+                  {
+                    "id": 1,
+                    "type": "map",
+                    "value": [
+                      {
+                        "id": 1,
+                        "type": "map",
+                        "value": [
+                          {
+                            "id": 1,
+                            "type": "int8",
+                            "value": "7"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "standard error payload",
+      "hex": "3d100000000e2a20010194a002076d697373696e67184982e7",
+      "message": {
+        "type": "NOT_FOUND",
+        "crc": true,
+        "id": "2a",
+        "schema": "",
+        "params": [
+          {
+            "id": 1,
+            "type": "int16",
+            "value": "404"
+          },
+          {
+            "id": 2,
+            "type": "short_text",
+            "value": "missing"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sensor reading",
+      "hex": "38220000002f000700012001002aa00204726f6f66e003500241a4000041a60000f004000260014046800000000000600240220000000000005b9339c2",
+      "message": {
+        "type": "OK",
+        "crc": true,
+        "id": "0007",
+        "schema": "0001",
+        "params": [
+          {
+            "id": 1,
+            "type": "int16",
+            "value": "42"
+          },
+          {
+            "id": 2,
+            "type": "short_text",
+            "value": "roof"
+          },
+          {
+            "id": 3,
+            "type": "array",
+            "value": {
+              "elem": "float",
+              "values": [
+                "20.5",
+                "20.75"
+              ]
+            }
+          },
+          {
+            "id": 4,
+            "type": "map",
+            "value": [
+              {
+                "id": 1,
+                "type": "double",
+                "value": "45"
+              },
+              {
+                "id": 2,
+                "type": "double",
+                "value": "9"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "empty input",
+      "error": "truncated",
+      "hex": ""
+    },
+    {
+      "name": "incomplete prefix",
+      "error": "truncated",
+      "hex": "2700000000"
+    },
+    {
+      "name": "payload shorter than declared",
+      "error": "truncated",
+      "hex": "270100000003011001"
+    },
+    {
+      "name": "missing crc",
+      "error": "truncated",
+      "hex": "300000000000"
+    },
+    {
+      "name": "trailing byte",
+      "error": "trailing_data",
+      "hex": "2701000000000100"
+    },
+    {
+      "name": "version 0",
+      "error": "version",
+      "hex": "000000000000"
+    },
+    {
+      "name": "version 2",
+      "error": "version",
+      "hex": "400000000000"
+    },
+    {
+      "name": "id length 9",
+      "error": "length",
+      "hex": "209000000000000000000000000000"
+    },
+    {
+      "name": "schema length 15",
+      "error": "length",
+      "hex": "200f00000000000000000000000000000000000000"
+    },
+    {
+      "name": "wrong crc",
+      "error": "crc",
+      "hex": "3112000000000100019718acc0"
+    },
+    {
+      "name": "corrupted id with crc",
+      "error": "crc",
+      "hex": "3112000000000200019718acc8"
+    },
+    {
+      "name": "incomplete key",
+      "error": "payload",
+      "hex": "2701000000010110"
+    },
+    {
+      "name": "missing value",
+      "error": "payload",
+      "hex": "27010000000301200100"
+    },
+    {
+      "name": "text past the end",
+      "error": "payload",
+      "hex": "27010000000401a0010561"
+    },
+    {
+      "name": "huge long binary length",
+      "error": "payload",
+      "hex": "270100000007019001ffffffff00"
+    },
+    {
+      "name": "missing array descriptor",
+      "error": "payload",
+      "hex": "27010000000301e00110"
+    },
+    {
+      "name": "array with missing element",
+      "error": "payload",
+      "hex": "27010000000501e001100201"
+    },
+    {
+      "name": "map with missing entry",
+      "error": "payload",
+      "hex": "27010000000701f0010002100105"
+    },
+    {
+      "name": "bool 2",
+      "error": "bool",
+      "hex": "27010000000301000102"
+    },
+    {
+      "name": "bool 2 in array",
+      "error": "bool",
+      "hex": "27010000000501e001000102"
+    },
+    {
+      "name": "invalid utf-8",
+      "error": "utf8",
+      "hex": "27010000000401a00101ff"
+    },
+    {
+      "name": "overlong utf-8",
+      "error": "utf8",
+      "hex": "27010000000501a00102c080"
+    },
+    {
+      "name": "utf-8 surrogate",
+      "error": "utf8",
+      "hex": "27010000000601a00103eda080"
+    },
+    {
+      "name": "truncated utf-8",
+      "error": "utf8",
+      "hex": "27010000000501a00102e282"
+    },
+    {
+      "name": "duplicate parameter",
+      "error": "duplicate",
+      "hex": "27010000000601100101100102"
+    },
+    {
+      "name": "duplicate with different type",
+      "error": "duplicate",
+      "hex": "2701000000070110010120010002"
+    },
+    {
+      "name": "duplicate in map",
+      "error": "duplicate",
+      "hex": "27010000000a01f0010002100101100102"
+    }
+  ],
+  "exchange": [
+    {
+      "name": "generic without id and schema",
+      "error": "",
+      "hex": "200000000003100105"
+    },
+    {
+      "name": "get complete",
+      "error": "",
+      "hex": "211200000003010001100105"
+    },
+    {
+      "name": "get without id",
+      "error": "missing_id",
+      "hex": "2102000000000001"
+    },
+    {
+      "name": "get without schema",
+      "error": "missing_schema",
+      "hex": "21100000000001"
+    },
+    {
+      "name": "post complete",
+      "error": "",
+      "hex": "221200000003010001100105"
+    },
+    {
+      "name": "post without id",
+      "error": "missing_id",
+      "hex": "2202000000000001"
+    },
+    {
+      "name": "post without schema",
+      "error": "missing_schema",
+      "hex": "22100000000001"
+    },
+    {
+      "name": "put complete",
+      "error": "",
+      "hex": "231200000003010001100105"
+    },
+    {
+      "name": "put without id",
+      "error": "missing_id",
+      "hex": "2302000000000001"
+    },
+    {
+      "name": "put without schema",
+      "error": "missing_schema",
+      "hex": "23100000000001"
+    },
+    {
+      "name": "delete complete",
+      "error": "",
+      "hex": "241200000003010001100105"
+    },
+    {
+      "name": "delete without id",
+      "error": "missing_id",
+      "hex": "2402000000000001"
+    },
+    {
+      "name": "delete without schema",
+      "error": "missing_schema",
+      "hex": "24100000000001"
+    },
+    {
+      "name": "subscribe complete",
+      "error": "",
+      "hex": "251200000003010001100105"
+    },
+    {
+      "name": "subscribe without id",
+      "error": "missing_id",
+      "hex": "2502000000000001"
+    },
+    {
+      "name": "subscribe without schema",
+      "error": "missing_schema",
+      "hex": "25100000000001"
+    },
+    {
+      "name": "unsubscribe complete",
+      "error": "",
+      "hex": "261200000003010001100105"
+    },
+    {
+      "name": "unsubscribe without id",
+      "error": "missing_id",
+      "hex": "2602000000000001"
+    },
+    {
+      "name": "unsubscribe without schema",
+      "error": "missing_schema",
+      "hex": "26100000000001"
+    },
+    {
+      "name": "get without id and schema",
+      "error": "missing_id",
+      "hex": "210000000000"
+    },
+    {
+      "name": "event without id",
+      "error": "",
+      "hex": "2702000000030001100105"
+    },
+    {
+      "name": "event with id",
+      "error": "",
+      "hex": "271200000000010001"
+    },
+    {
+      "name": "event without schema",
+      "error": "missing_schema",
+      "hex": "27100000000001"
+    },
+    {
+      "name": "ok with payload",
+      "error": "",
+      "hex": "281200000003010001100105"
+    },
+    {
+      "name": "ok without schema",
+      "error": "",
+      "hex": "28100000000301100105"
+    },
+    {
+      "name": "ok without payload",
+      "error": "",
+      "hex": "281200000000010001"
+    },
+    {
+      "name": "ok without id",
+      "error": "missing_id",
+      "hex": "2802000000030001100105"
+    },
+    {
+      "name": "accepted",
+      "error": "",
+      "hex": "291200000000010001"
+    },
+    {
+      "name": "accepted without schema",
+      "error": "",
+      "hex": "29100000000001"
+    },
+    {
+      "name": "accepted without id",
+      "error": "missing_id",
+      "hex": "2902000000000001"
+    },
+    {
+      "name": "accepted with payload",
+      "error": "unexpected_payload",
+      "hex": "291200000003010001100105"
+    },
+    {
+      "name": "invalid_request without payload",
+      "error": "",
+      "hex": "2a100000000001"
+    },
+    {
+      "name": "invalid_request without id",
+      "error": "missing_id",
+      "hex": "2a0000000000"
+    },
+    {
+      "name": "invalid_request with schema",
+      "error": "unexpected_schema",
+      "hex": "2a1200000000010001"
+    },
+    {
+      "name": "unauthorized without payload",
+      "error": "",
+      "hex": "2b100000000001"
+    },
+    {
+      "name": "unauthorized without id",
+      "error": "missing_id",
+      "hex": "2b0000000000"
+    },
+    {
+      "name": "unauthorized with schema",
+      "error": "unexpected_schema",
+      "hex": "2b1200000000010001"
+    },
+    {
+      "name": "forbidden without payload",
+      "error": "",
+      "hex": "2c100000000001"
+    },
+    {
+      "name": "forbidden without id",
+      "error": "missing_id",
+      "hex": "2c0000000000"
+    },
+    {
+      "name": "forbidden with schema",
+      "error": "unexpected_schema",
+      "hex": "2c1200000000010001"
+    },
+    {
+      "name": "not_found without payload",
+      "error": "",
+      "hex": "2d100000000001"
+    },
+    {
+      "name": "not_found without id",
+      "error": "missing_id",
+      "hex": "2d0000000000"
+    },
+    {
+      "name": "not_found with schema",
+      "error": "unexpected_schema",
+      "hex": "2d1200000000010001"
+    },
+    {
+      "name": "timeout without payload",
+      "error": "",
+      "hex": "2e100000000001"
+    },
+    {
+      "name": "timeout without id",
+      "error": "missing_id",
+      "hex": "2e0000000000"
+    },
+    {
+      "name": "timeout with schema",
+      "error": "unexpected_schema",
+      "hex": "2e1200000000010001"
+    },
+    {
+      "name": "server_error without payload",
+      "error": "",
+      "hex": "2f100000000001"
+    },
+    {
+      "name": "server_error without id",
+      "error": "missing_id",
+      "hex": "2f0000000000"
+    },
+    {
+      "name": "server_error with schema",
+      "error": "unexpected_schema",
+      "hex": "2f1200000000010001"
+    },
+    {
+      "name": "error with code and text",
+      "error": "",
+      "hex": "2d10000000080120010194a0020161"
+    },
+    {
+      "name": "error with text only",
+      "error": "",
+      "hex": "2d100000000401a0020161"
+    },
+    {
+      "name": "error with medium text",
+      "error": "",
+      "hex": "2d100000000501b002000161"
+    },
+    {
+      "name": "error with long text",
+      "error": "",
+      "hex": "2d100000000701d0020000000161"
+    },
+    {
+      "name": "error with unknown parameter",
+      "error": "",
+      "hex": "2d10000000070110030520010194"
+    },
+    {
+      "name": "error with nested ids 1 and 2",
+      "error": "",
+      "hex": "2d100000000a01f0030002100105100205"
+    },
+    {
+      "name": "error code of wrong type",
+      "error": "error_payload",
+      "hex": "2d100000000601300100000194"
+    },
+    {
+      "name": "error code null",
+      "error": "error_payload",
+      "hex": "2d100000000201c001"
+    },
+    {
+      "name": "error text of wrong type",
+      "error": "error_payload",
+      "hex": "2d1000000008012001019470020161"
+    },
+    {
+      "name": "error with schema and wrong payload",
+      "error": "unexpected_schema",
+      "hex": "2d1200000006010001300100000194"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SLiMe schema definition",
+  "description": "Definition of the payload parameters associated with a SLiMe message schema identifier.",
+  "type": "object",
+  "required": ["$slime"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Reference to this JSON Schema, used by editors and validators.",
+      "type": "string"
+    },
+    "$slime": {
+      "type": "object",
+      "required": ["parameters"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Schema identifier: the exact bytes in transmission order, from 1 to 8 bytes.",
+          "type": "string",
+          "pattern": "^0x([0-9A-Fa-f]{2}){1,8}$"
+        },
+        "name": {
+          "description": "Descriptive name of the schema.",
+          "type": "string"
+        },
+        "parameters": { "$ref": "#/definitions/parameters" }
+      }
+    }
+  },
+  "definitions": {
+    "type": {
+      "description": "Type of the value.",
+      "enum": [
+        "bool",
+        "int8",
+        "int16",
+        "int32",
+        "int64",
+        "float",
+        "double",
+        "binary",
+        "text",
+        "array",
+        "map"
+      ]
+    },
+    "parameters": {
+      "description": "List of parameters. IDs and names must be unique within the list; this is not verified by this JSON Schema.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/parameter" }
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Parameter ID.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        },
+        "name": {
+          "description": "Parameter name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "$ref": "#/definitions/type" },
+        "required": {
+          "description": "If true, the parameter must be present in the message.",
+          "type": "boolean",
+          "default": false
+        },
+        "items": { "$ref": "#/definitions/items" },
+        "parameters": { "$ref": "#/definitions/parameters" }
+      },
+      "allOf": [{ "$ref": "#/definitions/containerRules" }]
+    },
+    "items": {
+      "description": "Definition of the array elements.",
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "$ref": "#/definitions/type" },
+        "items": { "$ref": "#/definitions/items" },
+        "parameters": { "$ref": "#/definitions/parameters" }
+      },
+      "allOf": [{ "$ref": "#/definitions/containerRules" }]
+    },
+    "containerRules": {
+      "description": "items is required for arrays and parameters for maps; neither is allowed for other types.",
+      "allOf": [
+        {
+          "if": {
+            "required": ["type"],
+            "properties": { "type": { "const": "array" } }
+          },
+          "then": { "required": ["items"] },
+          "else": { "not": { "required": ["items"] } }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": { "type": { "const": "map" } }
+          },
+          "then": { "required": ["parameters"] },
+          "else": { "not": { "required": ["parameters"] } }
+        }
+      ]
+    }
+  }
+}
