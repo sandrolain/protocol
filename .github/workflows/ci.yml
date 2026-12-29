@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GOTOOLCHAIN: local # test the installed version, without downloading others
+
+jobs:
+  test:
+    name: Go ${{ matrix.go }}, ${{ matrix.cc }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.22", stable] # minimum version in go.mod and latest
+        cc: [gcc, clang]
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: C tests
+        run: make -C c test CC="$CC"
+      - name: Go formatting
+        if: matrix.go == 'stable'
+        working-directory: go
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: Go tests and comparison with C
+        working-directory: go
+        run: |
+          go vet ./...
+          go test -v ./...
+
+  test-32-bit:
+    name: 32-bit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CC: gcc -m32
+      GOARCH: "386"
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Install the 32-bit C libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-multilib
+      - name: C tests
+        run: make -C c test CC="$CC"
+      - name: Go tests and comparison with C
+        working-directory: go
+        run: go test -v ./...
+
+  cortex-m:
+    name: Cortex-M build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Compile and measure the size
+        run: |
+          for cpu in cortex-m0plus cortex-m4; do
+            arm-none-eabi-gcc -mcpu=$cpu -mthumb -Os -std=c99 -Wall -Wextra -Wpedantic -Wconversion -Werror -c c/slime.c -o $cpu.o
+          done
+          arm-none-eabi-size cortex-m0plus.o cortex-m4.o
+
+  fuzz:
+    name: Fuzzing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Fuzz the Go decoder
+        working-directory: go
+        run: go test -run '^$' -fuzz '^FuzzDecode$' -fuzztime 30s .

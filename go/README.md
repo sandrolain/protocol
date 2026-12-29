@@ -27,7 +27,7 @@ if err := m.Check(); err != nil {
 go test ./...
 ```
 
-If a C compiler is available, the tests also compile the [C library](../c) and verify that the two implementations behave in the same way. To run the fuzzer:
+If a C compiler is available, the tests also compile the [C library](../c) and verify that the two implementations behave in the same way. The compiler can be chosen with the `CC` environment variable. To run the fuzzer:
 
 ```bash
 go test -run '^$' -fuzz FuzzDecode -fuzztime 30s .
