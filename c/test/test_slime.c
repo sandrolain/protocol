@@ -15,6 +15,66 @@ static int failures;
     } while (0)
 
 static const uint8_t ID[] = {0x00, 0x07}, SCHEMA[] = {0x00, 0x01};
+static uint8_t large_buf[100128];
+static uint8_t large_data[100001];
+
+static slime_type text_type(size_t len)
+{
+    return len <= 255 ? SLIME_SHORT_TEXT : len <= 65535 ? SLIME_MEDIUM_TEXT : SLIME_LONG_TEXT;
+}
+
+static slime_type binary_type(size_t len)
+{
+    return len <= 255 ? SLIME_SHORT_BINARY : len <= 65535 ? SLIME_MEDIUM_BINARY : SLIME_LONG_BINARY;
+}
+
+static void check_bytes_value(bool text, size_t n)
+{
+    slime_writer w;
+    slime_message m;
+    slime_value v;
+    size_t written = 0;
+    size_t i;
+
+    for (i = 0; i < n; i++) large_data[i] = (uint8_t)('a' + i % 26);
+    slime_begin(&w, large_buf, sizeof large_buf, SLIME_MSG_GENERIC, false, NULL, 0, NULL, 0);
+    if (text) slime_put_text(&w, 1, (const char *)large_data, n);
+    else slime_put_binary(&w, 1, large_data, n);
+    CHECK(slime_finish(&w, &written) == SLIME_OK);
+    CHECK(slime_decode(large_buf, written, &m) == SLIME_OK);
+    CHECK(slime_find(&m, 1, &v));
+    CHECK(v.type == (text ? text_type(n) : binary_type(n)));
+    CHECK(v.len == n && (n == 0 || memcmp(v.data, large_data, n) == 0));
+}
+
+static void check_array_value(bool text, slime_type elem, size_t n, bool valid)
+{
+    slime_writer w;
+    slime_message m;
+    slime_value v, child;
+    slime_iter it;
+    size_t written = 0;
+    size_t i;
+
+    for (i = 0; i < n; i++) large_data[i] = (uint8_t)('a' + i % 26);
+    slime_begin(&w, large_buf, sizeof large_buf, SLIME_MSG_GENERIC, false, NULL, 0, NULL, 0);
+    slime_begin_array(&w, 1, elem);
+    if (text) slime_put_text(&w, SLIME_ELEMENT, (const char *)large_data, n);
+    else slime_put_binary(&w, SLIME_ELEMENT, large_data, n);
+    slime_end(&w);
+    if (!valid) {
+        CHECK(slime_finish(&w, &written) == SLIME_ERR_USAGE);
+        return;
+    }
+    CHECK(slime_finish(&w, &written) == SLIME_OK);
+    CHECK(slime_decode(large_buf, written, &m) == SLIME_OK);
+    CHECK(slime_find(&m, 1, &v) && v.type == SLIME_ARRAY && v.elem == elem && v.count == 1);
+    it = slime_elements(&v);
+    CHECK(slime_next(&it, &child));
+    CHECK(child.type == elem && child.len == n);
+    CHECK(n == 0 || memcmp(child.data, large_data, n) == 0);
+    CHECK(!slime_next(&it, &child));
+}
 
 static slime_error write_reading(uint8_t *buf, size_t cap, size_t *len)
 {
@@ -165,6 +225,127 @@ static void test_check(void)
     CHECK(slime_check(&m) == SLIME_ERR_USAGE);
 }
 
+static slime_error invalid_message_type(void)
+{
+    slime_writer w;
+    size_t len;
+    slime_begin(&w, large_buf, sizeof large_buf, (slime_message_type)16, false, NULL, 0, NULL, 0);
+    return slime_finish(&w, &len);
+}
+
+static slime_error invalid_element_type(void)
+{
+    slime_writer w;
+    size_t len;
+    slime_begin(&w, large_buf, sizeof large_buf, SLIME_MSG_GENERIC, false, NULL, 0, NULL, 0);
+    slime_begin_array(&w, 1, (slime_type)16);
+    slime_end(&w);
+    return slime_finish(&w, &len);
+}
+
+static slime_error oversized_field(bool schema)
+{
+    static const uint8_t field[9] = {0};
+    slime_writer w;
+    size_t len;
+    slime_begin(&w, large_buf, sizeof large_buf, SLIME_MSG_GENERIC, false,
+                schema ? NULL : field, schema ? 0 : 9,
+                schema ? field : NULL, schema ? 9 : 0);
+    return slime_finish(&w, &len);
+}
+
+static slime_error array_count(unsigned count)
+{
+    slime_writer w;
+    size_t len;
+    unsigned i;
+    slime_begin(&w, large_buf, sizeof large_buf, SLIME_MSG_GENERIC, false, NULL, 0, NULL, 0);
+    slime_begin_array(&w, 1, SLIME_NULL);
+    for (i = 0; i < count; i++) slime_put_null(&w, SLIME_ELEMENT);
+    slime_end(&w);
+    return slime_finish(&w, &len);
+}
+
+static slime_error payload_size(size_t n)
+{
+    slime_writer w;
+    size_t len;
+    slime_begin(&w, large_buf, sizeof large_buf, SLIME_MSG_GENERIC, false, NULL, 0, NULL, 0);
+    slime_put_binary(&w, 1, large_data, n);
+    return slime_finish(&w, &len);
+}
+
+static void test_text_binary_lengths(void)
+{
+    static const size_t lengths[] = {0, 255, 256, 65535, 65536};
+    size_t i;
+    for (i = 0; i < sizeof lengths / sizeof lengths[0]; i++) {
+        check_bytes_value(true, lengths[i]);
+        check_bytes_value(false, lengths[i]);
+    }
+}
+
+static void test_array_bytes(void)
+{
+    check_array_value(true, SLIME_SHORT_TEXT, 0, true);
+    check_array_value(true, SLIME_SHORT_TEXT, 255, true);
+    check_array_value(true, SLIME_MEDIUM_TEXT, 0, true);
+    check_array_value(true, SLIME_MEDIUM_TEXT, 256, true);
+    check_array_value(true, SLIME_LONG_TEXT, 1, true);
+    check_array_value(true, SLIME_LONG_TEXT, 65536, true);
+    check_array_value(false, SLIME_SHORT_BINARY, 0, true);
+    check_array_value(false, SLIME_SHORT_BINARY, 255, true);
+    check_array_value(false, SLIME_MEDIUM_BINARY, 0, true);
+    check_array_value(false, SLIME_MEDIUM_BINARY, 256, true);
+    check_array_value(false, SLIME_LONG_BINARY, 1, true);
+    check_array_value(false, SLIME_LONG_BINARY, 65536, true);
+    check_array_value(true, SLIME_SHORT_TEXT, 256, false);
+    check_array_value(true, SLIME_SHORT_BINARY, 1, false);
+}
+
+static void test_writer_limits_and_mismatches(void)
+{
+    slime_writer w;
+    slime_message m;
+    slime_value scalar;
+    slime_iter it;
+    size_t len;
+
+    CHECK(array_count(4095) == SLIME_OK);
+    CHECK(array_count(4096) == SLIME_ERR_USAGE);
+    CHECK(invalid_message_type() == SLIME_ERR_USAGE);
+    CHECK(invalid_element_type() == SLIME_ERR_USAGE);
+    CHECK(oversized_field(false) == SLIME_ERR_LENGTH);
+    CHECK(oversized_field(true) == SLIME_ERR_LENGTH);
+
+    CHECK(payload_size(99994) == SLIME_OK);
+    CHECK(payload_size(99995) == SLIME_ERR_LIMIT);
+
+    slime_begin(&w, large_buf, sizeof large_buf, SLIME_MSG_GENERIC, false, NULL, 0, NULL, 0);
+    slime_put_int8(&w, 1, 7);
+    CHECK(slime_finish(&w, &len) == SLIME_OK);
+    CHECK(slime_decode(large_buf, len, &m) == SLIME_OK);
+    CHECK(slime_find(&m, 1, &scalar));
+    CHECK(slime_int(&scalar) == 7 && slime_float(&scalar) == 0.0f && slime_double(&scalar) == 0.0);
+    it = slime_elements(&scalar);
+    CHECK(!slime_next(&it, &scalar));
+
+    /* slime_int() on types before and after the integers, and a text in a map. */
+    slime_begin(&w, large_buf, sizeof large_buf, SLIME_MSG_GENERIC, false, NULL, 0, NULL, 0);
+    slime_put_bool(&w, 1, true);
+    slime_put_double(&w, 2, 7);
+    slime_begin_map(&w, 3);
+    slime_put_text(&w, 1, "a", 1);
+    slime_end(&w);
+    CHECK(slime_finish(&w, &len) == SLIME_OK);
+    CHECK(slime_decode(large_buf, len, &m) == SLIME_OK);
+    CHECK(slime_find(&m, 1, &scalar) && slime_int(&scalar) == 0);
+    CHECK(slime_find(&m, 2, &scalar) && slime_int(&scalar) == 0);
+    CHECK(slime_find(&m, 3, &scalar));
+    it = slime_elements(&scalar);
+    CHECK(slime_next(&it, &scalar) && scalar.type == SLIME_SHORT_TEXT && scalar.len == 1);
+}
+
 int main(void)
 {
     CHECK(slime_crc32((const uint8_t *)"123456789", 9) == 0xCBF43926u);
@@ -172,6 +353,9 @@ int main(void)
     test_limits();
     test_misuse();
     test_check();
+    test_text_binary_lengths();
+    test_array_bytes();
+    test_writer_limits_and_mismatches();
     if (failures == 0) puts("ok");
     return failures != 0;
 }

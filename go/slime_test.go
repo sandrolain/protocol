@@ -2,6 +2,7 @@ package slime
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -294,6 +295,11 @@ func TestEncodeErrors(t *testing.T) {
 		{"parameter id", Message{Params: []Param{{4096, Null()}}}, ErrValue},
 		{"duplicate", Message{Params: []Param{{1, Null()}, {1, Null()}}}, ErrDuplicate},
 		{"utf-8", Message{Params: []Param{{1, Text("\xff")}}}, ErrUTF8},
+		{"invalid binary conversion", Message{Params: []Param{{1, Text("text").As(TypeShortBinary)}}}, ErrValue},
+		{"invalid text conversion", Message{Params: []Param{{1, Int8(1).As(TypeShortText)}}}, ErrValue},
+		{"null array with non-null element", Message{Params: []Param{{1, Array(TypeNull, Int8(1))}}}, ErrValue},
+		{"map too large", Message{Params: []Param{{1, Map(make([]Param, 65536)...)}}}, ErrValue},
+		{"invalid utf-8 in array", Message{Params: []Param{{1, Array(TypeShortText, Text("\xff"))}}}, ErrUTF8},
 		{"mixed array", Message{Params: []Param{{1, Array(TypeInt8, Int16(1))}}}, ErrValue},
 		{"too many elements", Message{Params: []Param{{1, Array(TypeNull, make([]Value, 0)...)}, {2, Array(TypeBool, make([]Value, 4096)...)}}}, ErrValue},
 		{"text too long", Message{Params: []Param{{1, Text(strings.Repeat("a", 256)).As(TypeShortText)}}}, ErrValue},
@@ -305,6 +311,105 @@ func TestEncodeErrors(t *testing.T) {
 		}
 		if err != nil && !bytes.Equal(out, prefix) {
 			t.Errorf("%s: output changed", c.name)
+		}
+	}
+}
+
+func TestBinaryArray(t *testing.T) {
+	for _, c := range []struct {
+		size int
+		want Type
+	}{
+		{255, TypeShortBinary}, {256, TypeMediumBinary},
+		{65535, TypeMediumBinary}, {65536, TypeLongBinary},
+	} {
+		t.Run(strconv.Itoa(c.size), func(t *testing.T) {
+			items := [][]byte{[]byte{0x7f}, bytes.Repeat([]byte{0xa5}, c.size)}
+			value := BinaryArray(items...)
+			elem, gotItems, ok := value.Array()
+			if !ok || elem != c.want {
+				t.Fatalf("Array type = %d, %v; want %d", elem, ok, c.want)
+			}
+			for i, item := range gotItems {
+				if item.Type() != c.want {
+					t.Errorf("element %d type = %d; want %d", i, item.Type(), c.want)
+				}
+			}
+			encoded, err := (&Message{Params: []Param{{1, value}}}).Encode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			decoded, err := Decode(encoded)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, gotItems, ok = decoded.Params[0].Value.Array()
+			if !ok || len(gotItems) != len(items) {
+				t.Fatalf("decoded array has %d elements, ok=%v; want %d", len(gotItems), ok, len(items))
+			}
+			for i, item := range gotItems {
+				got, ok := item.Binary()
+				if !ok || !bytes.Equal(got, items[i]) {
+					t.Errorf("decoded element %d = %x, ok=%v; want %x", i, got, ok, items[i])
+				}
+			}
+		})
+	}
+	value := BinaryArray()
+	elem, items, ok := value.Array()
+	if !ok || elem != TypeShortBinary || len(items) != 0 {
+		t.Errorf("empty array = (%d, %d, %v); want (%d, 0, true)", elem, len(items), ok, TypeShortBinary)
+	}
+	encoded, err := (&Message{Params: []Param{{1, value}}}).Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := Decode(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	elem, items, ok = decoded.Params[0].Value.Array()
+	if !ok || elem != TypeShortBinary || len(items) != 0 {
+		t.Errorf("decoded empty array = (%d, %d, %v); want (%d, 0, true)", elem, len(items), ok, TypeShortBinary)
+	}
+}
+
+func TestNullAndResponsePredicates(t *testing.T) {
+	if !Null().IsNull() {
+		t.Error("Null().IsNull() = false; want true")
+	}
+	if Bool(false).IsNull() {
+		t.Error("Bool(false).IsNull() = true; want false")
+	}
+	for typ := MessageType(0); typ <= ServerError; typ++ {
+		want := typ >= OK
+		if got := typ.IsResponse(); got != want {
+			t.Errorf("type %d IsResponse() = %v; want %v", typ, got, want)
+		}
+	}
+}
+
+func TestDecodeDepthLimit(t *testing.T) {
+	messageWithDepth := func(depth int) []byte {
+		payload := []byte{0xf0, 0x01} // parameter 1, map value
+		for i := 0; i < depth; i++ {
+			if i+1 == depth {
+				payload = append(payload, 0x00, 0x00) // empty map
+				break
+			}
+			payload = append(payload, 0x00, 0x01, 0xf0, 0x01) // one nested map
+		}
+		frame := []byte{Version << 5, 0, 0, 0, 0, 0}
+		binary.BigEndian.PutUint32(frame[2:6], uint32(len(payload)))
+		return append(frame, payload...)
+	}
+	for _, c := range []struct {
+		depth int
+		want  error
+	}{{MaxDepth, nil}, {MaxDepth + 1, ErrLimit}} {
+		_, err := Decode(messageWithDepth(c.depth))
+		if !errors.Is(err, c.want) {
+			t.Errorf("depth %d: Decode error = %v; want %v", c.depth, err, c.want)
 		}
 	}
 }

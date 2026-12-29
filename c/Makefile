@@ -8,7 +8,7 @@ test: build/test_slime
 
 build/test_slime: slime.c slime.h test/test_slime.c
 	mkdir -p build
-	$(CC) $(CFLAGS) $(SANITIZE) slime.c test/test_slime.c -o $@
+	$(CC) $(CFLAGS) $(SANITIZE) -DSLIME_MAX_PAYLOAD=100000 slime.c test/test_slime.c -o $@
 
 clean:
 	rm -rf build
